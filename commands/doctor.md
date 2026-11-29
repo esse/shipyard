@@ -21,7 +21,8 @@ Do the work in a throwaway directory so nothing touches the user's tree:
    `-c approval_policy="never"`, not `--approve-for-me` (which conflicts with
    `--sandbox` since 0.153 and, alone, auto-approves writes outside the
    workspace). Do not pass `--full-auto`; it was removed in 0.147 and is not
-   in the wrappers.
+   in the wrappers. Checks 4–6 exercise the dry-mode flags as well. An
+   unsupported feature name is a failure.
 4. **Delegation round-trip in a linked worktree**, Luna's exact invocation,
    then a **host** commit — the path the wrapper uses, because
    `workspace-write` cannot write a linked worktree's git index:
@@ -39,6 +40,10 @@ Do the work in a throwaway directory so nothing touches the user's tree:
    git -C "$repo" worktree add "$wt" -b shipyard-doctor
    printf 'Create ok.txt containing OK here, then reply with just: DONE\n' > "$d/p.md"
    codex exec --model gpt-6-luna -c model_reasoning_effort="low" \
+       -c 'mcp_servers={}' --disable plugins --disable apps --disable remote_plugin \
+       --disable plugin_sharing --disable browser_use --disable browser_use_external \
+       --disable computer_use --disable image_generation --disable in_app_browser \
+       --disable skill_search --disable skill_mcp_dependency_install \
        --sandbox workspace-write -c approval_policy='"never"' \
        -c sandbox_workspace_write.network_access=true \
        --skip-git-repo-check --cd "$wt" - < "$d/p.md"
@@ -63,6 +68,10 @@ Do the work in a throwaway directory so nothing touches the user's tree:
    ```bash
    d=$(mktemp -d) && printf 'Reply with just: DONE\n' > "$d/p.md" \
      && cd "$d" && codex exec --model gpt-6.2-astra -c model_reasoning_effort="low" \
+       -c 'mcp_servers={}' --disable plugins --disable apps --disable remote_plugin \
+       --disable plugin_sharing --disable browser_use --disable browser_use_external \
+       --disable computer_use --disable image_generation --disable in_app_browser \
+       --disable skill_search --disable skill_mcp_dependency_install \
        --sandbox read-only --skip-git-repo-check - < "$d/p.md" \
      ; echo "exit=$?"; rm -rf "$d"
    ```
@@ -72,6 +81,10 @@ Do the work in a throwaway directory so nothing touches the user's tree:
    ```bash
    d=$(mktemp -d) && printf 'Reply with just: DONE\n' > "$d/p.md" \
      && cd "$d" && codex exec --model gpt-6.2-sol -c model_reasoning_effort="low" \
+       -c 'mcp_servers={}' --disable plugins --disable apps --disable remote_plugin \
+       --disable plugin_sharing --disable browser_use --disable browser_use_external \
+       --disable computer_use --disable image_generation --disable in_app_browser \
+       --disable skill_search --disable skill_mcp_dependency_install \
        --sandbox read-only --skip-git-repo-check - < "$d/p.md" \
      ; echo "exit=$?"; rm -rf "$d"
    ```
@@ -91,6 +104,10 @@ expected rather than a fault.
    ```bash
    d=$(mktemp -d) && printf 'Reply with just: DONE\n' > "$d/p.md" \
      && cd "$d" && codex exec --model gpt-6.1-terra -c model_reasoning_effort="low" \
+       -c 'mcp_servers={}' --disable plugins --disable apps --disable remote_plugin \
+       --disable plugin_sharing --disable browser_use --disable browser_use_external \
+       --disable computer_use --disable image_generation --disable in_app_browser \
+       --disable skill_search --disable skill_mcp_dependency_install \
        --sandbox read-only --skip-git-repo-check - < "$d/p.md" \
      ; echo "exit=$?"; rm -rf "$d"
    ```
@@ -168,7 +185,7 @@ restatement of the expectation. Then:
 - **Codex fails** — stages 1, 2, 3, 4b and 5 are blocked; the pipeline cannot run.
   Astra writes the plan, so this fails at stage 1, before anything else. Do not
   offer to substitute another model for Astra, Sol or Luna.
-- **Only Sol's check fails** — the shipyard test-audit pass (stage 4b) is blocked; boatyard and every other stage still run.
+- **Only Sol's check fails** — Shipyard task and repair reviews fall back to Opus. The Shipyard test audit is blocked. Boatyard uses its usual reviewers.
 - **Grok fails before producing work while enabled** — if the Terra fallback
   check passes, the Grok roles still run through Terra. If both Grok and Terra
   fail, stages 2, 3 and 5 are blocked; name `SHIPYARD_NO_GROK=1` as the user's

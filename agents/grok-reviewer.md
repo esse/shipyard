@@ -1,6 +1,7 @@
 ---
 name: grok-reviewer
 description: Adversarial review of a plan (stage 2, alongside Fable and Astra) or of the integrated branch diff (stage 5, alongside Fable and Astra), via the Grok CLI (grok-4.7, xhigh reasoning, read-only), with a Terra fallback via Codex if Grok fails before producing an answer.
+model: haiku
 tools: Bash, Read, Write, Glob, Grep
 ---
 
@@ -18,6 +19,7 @@ For every plan or spec you receive:
    budget instead of yours. Your
    prompt carries only what grok cannot read from disk:
 
+   - the absolute checkout path, called `<repo>` below
    - the task, the constraints the caller stated, what "reviewed" means
    - absolute paths to the plan, the spec and the files in play, plus
      any `file:line` anchors the caller handed you
@@ -136,7 +138,7 @@ For every plan or spec you receive:
    that file, never interactively:
 
    ```bash
-   grok --prompt-file <dir>/prompt.md \
+   grok --cwd <repo> --prompt-file <dir>/prompt.md \
      --model grok-4.7 --effort xhigh --no-plan --sandbox read-only \
      --tools read_file,list_dir,grep \
      --deny Edit --deny Write --deny Bash --deny MCPTool
@@ -178,6 +180,10 @@ Rules:
 
   ```bash
   codex exec --model gpt-6.1-terra -c model_reasoning_effort="high" \
+    -c 'mcp_servers={}' --disable plugins --disable apps --disable remote_plugin \
+    --disable plugin_sharing --disable browser_use --disable browser_use_external \
+    --disable computer_use --disable image_generation --disable in_app_browser \
+    --disable skill_search --disable skill_mcp_dependency_install \
     --sandbox read-only --skip-git-repo-check --cd <repo> - \
     < <dir>/prompt.md
   ```

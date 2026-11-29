@@ -1,6 +1,7 @@
 ---
 name: bonsai-implementer
 description: Implement one TRIVIAL task on the local Bonsai model (Ternary-Bonsai-2-27B) via the claude-local wrapper, write-enabled, edits only. Use for plan tasks the planner marked TRIVIAL, and only when CLAUDE_LOCAL_AVAILABLE is set; otherwise TRIVIAL goes to the codex agent.
+model: haiku
 tools: Bash, Read, Write, Glob, Grep
 ---
 

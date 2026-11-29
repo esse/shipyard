@@ -11,7 +11,7 @@ switches — except the cast below.
 | 1. Plan | `astra` | `opus` (job 1) |
 | 2. Plan review | `fable` + fresh `astra` + `grok-reviewer` | `fable` + fresh `opus` (job 2) |
 | 3. Implement | by tag, `HARD` → `sonnet-implementer` | by tag, no `HARD` |
-| 4. Task review | `opus-reviewer` | `sonnet-reviewer` |
+| 4. Task review | `sol` (task review, Opus fallback) | `sonnet-reviewer` |
 | 4b. Test audit | `sol` lists → `codex` applies → `opus-reviewer` | `simplifier` (test-audit job) lists → `codex` applies → `opus-reviewer` |
 | 4b. Simplify | `simplifier` (simplify job) → `codex` → `opus-reviewer` | same as shipyard |
 | 5. Branch review | `fable` + `astra` + `grok-reviewer` (+ `mythos`) | fresh `opus` (job 3) + `fable` (+ `mythos`) |
@@ -22,7 +22,7 @@ Routing in stage 3: `TRIVIAL` → `bonsai-implementer` (`codex` when
 `grok-implementer` (`codex` when `SHIPYARD_NO_GROK` is set).
 `SHIPYARD_NO_GROK` changes nothing else here — boatyard has no Grok
 reviewer. `SHIPYARD_SECURITY_SCAN` adds `mythos` to stage 5 exactly as in
-shipyard.
+shipyard. `OPUS_REVIEWS_TASK` applies only to Shipyard.
 
 Stage 4b runs exactly as in `SKILL.md`, with `simplifier` in place of `sol`
 for the test audit. `opus-reviewer` judges both polish commits here too; this

@@ -1,6 +1,7 @@
 ---
 name: grok-implementer
 description: Implement one routine but non-trivial task via the Grok CLI (grok-4.7, xhigh reasoning, write-enabled), with a Terra fallback via Codex if Grok fails before producing work. Use for plan tasks the planner marked ROUTINE; TRIVIAL ones to bonsai-implementer (or codex), EASY tasks to the codex agent, HARD ones to sonnet-implementer.
+model: haiku
 tools: Bash, Read, Write, Glob, Grep
 ---
 
@@ -47,7 +48,7 @@ For every task you receive:
    that file, never interactively:
 
    ```bash
-   grok --prompt-file <dir>/prompt.md \
+   grok --cwd <worktree> --prompt-file <dir>/prompt.md \
      --model grok-4.7 --effort xhigh --always-approve --no-plan \
      --sandbox workspace --deny MCPTool
    ```
@@ -119,6 +120,10 @@ Rules:
 
   ```bash
   codex exec --model gpt-6.1-terra -c model_reasoning_effort="high" \
+    -c 'mcp_servers={}' --disable plugins --disable apps --disable remote_plugin \
+    --disable plugin_sharing --disable browser_use --disable browser_use_external \
+    --disable computer_use --disable image_generation --disable in_app_browser \
+    --disable skill_search --disable skill_mcp_dependency_install \
     --sandbox workspace-write -c approval_policy='"never"' \
     -c sandbox_workspace_write.network_access=true \
     --skip-git-repo-check --cd <worktree> - \

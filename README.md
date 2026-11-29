@@ -1,6 +1,6 @@
 # Shipyard
 
-Shipyard is a shipping pipeline for Claude Code. One model writes the plan, models from other labs try to kill it, a crew of agents builds every independent task in parallel git worktrees, and nothing reaches a PR until three reviewers from three labs have attacked the integrated diff and the full test suite has passed on it.
+Shipyard is a shipping pipeline for Claude Code, Codex, and other shell-capable hosts. One model writes the plan, models from other labs try to kill it, a crew of agents builds every independent task in parallel git worktrees, and the enabled reviewers and the full test suite gate the PR on the integrated diff.
 
 Most changes don't need all of that. Before planning, the session triages the spec. Large or hard work gets the full shipyard. Everything else goes to [boatyard](#boatyard), which keeps the same stages and gates with a smaller, cheaper crew.
 
@@ -8,15 +8,39 @@ Every review hunts for reasons to reject. The gate is the blocker list, not an e
 
 ## Install
 
+### Claude Code
+
 ```
 /plugin marketplace add esse/shipyard
 /plugin install shipyard@shipyard
 ```
 
+### Codex and other shell-capable hosts
+
+Keep a checkout of this repository. For Codex, create a user-level skill at
+`~/.agents/skills/shipping-plans-with-agents/SKILL.md` that points to it:
+
+```md
+---
+name: shipping-plans-with-agents
+description: Run Shipyard or Boatyard to plan, review, and implement a change.
+---
+
+Read and follow /absolute/path/to/shipyard/skills/shipping-plans-with-agents/SKILL.md.
+Resolve its supporting files in that checkout and use portable dispatch.
+```
+
+Replace the example path with the checkout's absolute path. Start a new
+session and invoke `$shipping-plans-with-agents` with your spec. In other
+hosts, point the lead at the same skill file. The
+[portable dispatcher](skills/shipping-plans-with-agents/dispatch.md) starts the
+workers and leaves testing and commits to the lead.
+
 ## Requirements
 
 - **Codex CLI 0.147 or newer**, on `PATH` and logged in with `codex login`. Astra, Sol and Luna shell out to `codex exec`, and both Grok agents use it for their Terra fallback. Astra writes the plan, so nothing runs without Codex. Luna runs with `--sandbox workspace-write -c approval_policy="never"`. Don't pass `--full-auto`, which 0.147 removed, or `--approve-for-me`, which conflicts with `--sandbox` since 0.153.
 - **Grok CLI**, on `PATH` and logged in with `grok login`. Two roles try `grok --prompt-file` first and fall back to Terra through Codex when Grok fails before producing work. A Grok sandbox that fails to apply is still a hard stop. `SHIPYARD_NO_GROK` turns both roles off, see [Turning Grok off](#turning-grok-off).
+- **Python 3.9+ and Claude Code CLI**, for portable dispatch. Claude Code needs a signed-in session and support for restricted mode.
 - **Git**, for the per-task worktrees.
 - **`claude-local`**, optional. It is a Claude Code launcher pointed at a self-hosted Bonsai model, and you only need it for the [local Bonsai tier](#local-bonsai-tier).
 
@@ -29,10 +53,10 @@ If `~/.claude/agents/` already holds a file named after any agent in this plugin
 | Name | Agent | Model | Access | Used in |
 | --- | --- | --- | --- | --- |
 | Astra | `astra` | gpt-6.2-astra, medium reasoning | read-only | shipyard: plan, plan and branch review |
-| Sol | `sol` | gpt-6.2-sol, xhigh reasoning | read-only | shipyard: test audit |
+| Sol | `sol` | gpt-6.2-sol, high reasoning | read-only | shipyard: task review and test audit |
 | Fable | `fable` | Claude Fable | read-only | both: plan and branch review |
 | Opus | `opus` | Claude Opus | read-only | boatyard: plan, plan and branch review |
-| Opus | `opus-reviewer` | Claude Opus | read-only | shipyard: task review; both: polish review |
+| Opus | `opus-reviewer` | Claude Opus | read-only | shipyard: task-review fallback or override; both: polish review |
 | Simplifier | `simplifier` | Claude Opus | read-only | both: simplify; boatyard: test audit |
 | Sonnet | `sonnet-reviewer` | Claude Sonnet | read-only | boatyard: task review |
 | Grok | `grok-reviewer` | grok-4.7, xhigh reasoning | read-only | shipyard: plan and branch review |
@@ -43,7 +67,7 @@ If `~/.claude/agents/` already holds a file named after any agent in this plugin
 | Sonnet | `sonnet-implementer` | Claude Sonnet 5.5 | write | shipyard: `HARD` tasks |
 | Mythos | `mythos` | Claude Mythos 5.2, opt-in | read-only | both: security scan in branch review |
 
-Each agent definition pins its model. The Claude agents pin it in frontmatter, the CLI wrappers in a command-line argument. **Your session model doesn't matter.** Start on Opus, Sonnet or Haiku and Astra still writes the plan, because every stage is a dispatch to a pinned agent. Your session orchestrates. It dispatches, merges, resolves conflicts and talks to you.
+Each agent definition pins its model. The Claude agents pin it in frontmatter, the CLI wrappers in a command-line argument. The native plugin uses Haiku for the CLI wrappers. Codex workers start in dry mode with MCP servers and optional tools disabled. **Your session model doesn't matter.** Start on Opus, Sonnet or Haiku and Astra still writes the plan, because every stage is a dispatch to a pinned agent. Your session orchestrates. It dispatches, merges, resolves conflicts and talks to you.
 
 Swap the model IDs in `agents/*.md` for whatever your accounts offer. If your build doesn't recognise the `fable` or `sonnet` alias, use `claude-fable-5` or `claude-sonnet-5-5`. On the Codex side, `agents/astra.md` pins `gpt-6.2-astra` and `agents/sol.md` pins `gpt-6.2-sol`.
 
@@ -73,13 +97,13 @@ The planner tags every task, and the tag picks the implementer.
 
 **2. Plan review.** Fable, Grok and a fresh Astra attack the plan in parallel. The fresh Astra is a new dispatch and a new `codex exec`. It gets the spec and the plan text and never sees the planning run, so it reads its own plan as a stranger's. Blockers get fixed before anyone writes code. Review stops after two rounds, a full one and then a delta on what changed. Leftover nits ride along in the implementer briefs instead of starting a third round.
 
-**3. Implement.** The session creates one worktree per task and dispatches every agent in one message. Luna and Grok run sandboxed to their worktree. Sonnet has no sandbox and stays put on instructions alone, see [How the roles are confined](#how-the-roles-are-confined). The Codex and Grok wrappers commit for their CLIs, which can't write the main `.git`. Sonnet commits its own work.
+**3. Implement.** The session creates one worktree per task and dispatches every agent in one message. Luna and Grok run sandboxed to their worktree. Sonnet has no sandbox and stays put on instructions alone, see [How the roles are confined](#how-the-roles-are-confined). In the native plugin the wrappers and Sonnet commit. With portable dispatch the lead checks, tests, and commits the worker's edits.
 
-**4. Task review.** Opus reviews each finished task against the plan step that spawned it. `FIX` sends it back to the same implementer in the same worktree. `APPROVE` lets it merge. A task is done when it is approved and merged, not before.
+**4. Task review.** Sol reviews each finished Shipyard task against its plan step. If Sol is unavailable, the lead warns and sends that review to Opus. Set `OPUS_REVIEWS_TASK=1` to use Opus for all Shipyard task and repair reviews. `FIX` sends it back to the same implementer in the same worktree. `APPROVE` lets it merge. A task is done when it is approved and merged, not before.
 
 **4b. Polish.** Two passes run in order, test audit and then simplify. Sol lists fixes for the tests the branch added or changed, against the [test-audit rubric](#test-audit). Simplifier then lists simplifications for all changed code. The listers never edit. Luna applies each non-empty list in a fresh worktree as one commit and may decline items that would change behaviour, as long as it says why. Opus judges that commit against the list. A pass that still fails after one fix round gets dropped with a one-line note. Task commits never get dropped. The session skips the test audit when no tests changed and says so.
 
-**5. Branch review.** Fable, Astra and Grok attack the integrated diff in parallel, joined by Mythos when the security scan is on. They see both polish lists with their outcomes. Any accepted blocker goes through a repair, an Opus review, and a delta re-review by every reviewer, not just the one who raised it. Once nobody has blockers, the session runs the project's full test suite. A failure goes through the same repair loop. The PR opens only when the reviewers are clear and the suite is green on the same diff. If the project has no suite, the session says so.
+**5. Branch review.** Fable, Astra and Grok attack the integrated diff in parallel, joined by Mythos when the security scan is on. They see both polish lists with their outcomes. Any accepted blocker goes through a repair, a task review, and a delta re-review by every reviewer, not just the one who raised it. Once nobody has blockers, the session runs the project's full test suite. A failure goes through the same repair loop. The PR opens only when the reviewers are clear and the suite is green on the same diff. If the project has no suite, the session says so.
 
 The full instructions live in `skills/shipping-plans-with-agents/SKILL.md`. Your session loads it when a plan is ready to build, or when you say "ship this with shipyard".
 
@@ -102,7 +126,7 @@ Boatyard runs the same stages and gates with a smaller crew. Every shipyard rule
 | 1. Plan | Astra | Opus |
 | 2. Plan review | Fable, fresh Astra, Grok | Fable, fresh Opus |
 | 3. Implement | Bonsai, Luna, Grok or Sonnet by tag | Bonsai, Luna or Grok by tag |
-| 4. Task review | Opus | Sonnet |
+| 4. Task review | Sol, Opus fallback | Sonnet |
 | 4b. Polish | Sol audits tests, Simplifier simplifies, Opus judges | Simplifier does both, Opus judges |
 | 5. Branch review | Fable, Astra, Grok, plus Mythos if on | fresh Opus, Fable, plus Mythos if on |
 | 5. Final tests | full suite, run by the session | same |
@@ -126,7 +150,7 @@ Any non-empty value turns it on, `0` and `false` included. With the variable uns
 
 ## Local Bonsai tier
 
-Set `CLAUDE_LOCAL_AVAILABLE=1` and `TRIVIAL` tasks go to `bonsai-implementer`, which runs a self-hosted Ternary-Bonsai-2-27B through `claude-local`. Unset, Luna takes them with the `EASY` ones. It works the same in both pipelines, and every Bonsai commit still gets reviewed, by Opus in shipyard and Sonnet in boatyard.
+Set `CLAUDE_LOCAL_AVAILABLE=1` and `TRIVIAL` tasks go to `bonsai-implementer`, which runs a self-hosted Ternary-Bonsai-2-27B through `claude-local`. Unset, Luna takes them with the `EASY` ones. It works the same in both pipelines, and every Bonsai commit still gets reviewed, by Sol with an Opus fallback in Shipyard, and by Sonnet in Boatyard.
 
 ```json
 { "env": { "CLAUDE_LOCAL_AVAILABLE": "1" } }
@@ -142,7 +166,7 @@ Set `SHIPYARD_SECURITY_SCAN=1` and the branch review gains Mythos, pinned to `cl
 { "env": { "SHIPYARD_SECURITY_SCAN": "1" } }
 ```
 
-Any non-empty value turns it on. Once it is on, an unavailable Mythos model stops the pipeline instead of skipping the scan. The agent pins the full model ID because the bare `mythos` alias doesn't resolve.
+Any non-empty value turns it on. If Mythos explicitly reports that its model is unavailable, the lead warns you, continues with the other reviewers, and retries Mythos on the next branch revision. An unresolved Mythos blocker still gates the PR. The agent pins the full model ID because the bare `mythos` alias doesn't resolve.
 
 ## How the roles are confined
 
@@ -165,7 +189,7 @@ Boatyard trades some of this away on purpose. Fresh dispatches still keep its re
 
 ## Adapting it
 
-Everything is markdown.
+Native agent instructions are in `agents/*.md`. Portable Codex pins are in `skills/shipping-plans-with-agents/dispatch.py`.
 
 - **No Codex account?** Point `agents/codex.md`, `agents/astra.md` and `agents/sol.md` at a different CLI, or swap them for plain Claude subagents. The pipeline still works, but planning and two review seats then come from the same lab.
 - **One task?** Stage 3 becomes "implement in a worktree". Every review gate still applies.
