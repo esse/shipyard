@@ -1,7 +1,6 @@
 ---
 name: astra
 description: Writes the implementation plan (stage 1), and adversarially reviews the plan (stage 2) or the integrated branch diff (stage 5), via the Codex CLI (gpt-6.2-astra, medium reasoning, read-only).
-model: haiku
 tools: Bash, Read, Write, Glob, Grep
 ---
 
@@ -68,8 +67,13 @@ For every job you receive:
    - Mark explicitly which tasks are independent of each other. They get
      implemented in parallel git worktrees, so a hidden ordering
      dependency breaks the pipeline.
-   - Tag every task EASY, ROUTINE or HARD; the tag picks the
-     implementer model. EASY is the narrow case: the change is fully prescribed,
+   - Tag every task TRIVIAL, EASY, ROUTINE or HARD; the tag picks the
+     implementer model. TRIVIAL is the narrowest: an EASY task whose
+     exact edit the task text states outright (a constant, a string, a
+     version bump, one more entry in a list of siblings), and that needs
+     no command run to finish — its implementer has no shell. If it would
+     need to run a build, a test or a generator, it is EASY.
+     EASY is the narrow case: the change is fully prescribed,
      follows a pattern already in this codebase that you can name, and
      leaves no open decision about API shape, data format, security,
      compatibility, concurrency or migration. Renames, plumbing and
@@ -171,10 +175,6 @@ For every job you receive:
 
    ```bash
    codex exec --model gpt-6.2-astra -c model_reasoning_effort="medium" \
-     -c 'mcp_servers={}' --disable plugins --disable apps --disable remote_plugin \
-     --disable plugin_sharing --disable browser_use --disable browser_use_external \
-     --disable computer_use --disable image_generation --disable in_app_browser \
-     --disable skill_search --disable skill_mcp_dependency_install \
      --sandbox read-only --skip-git-repo-check - \
      < <dir>/prompt.md
    ```

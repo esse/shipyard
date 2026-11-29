@@ -1,6 +1,6 @@
 ---
 name: sonnet-implementer
-description: Implement one hard or design-heavy task on Claude Sonnet 5.5, write-enabled, inside the worktree the caller created. Use for a HARD plan task only after guest-implementer (Neon) returned NEON UNAVAILABLE; EASY tasks go to the codex agent, ROUTINE and HARD ones to guest-implementer.
+description: Implement one hard or design-heavy task on Claude Sonnet 5.5, write-enabled, inside the worktree the caller created. Use for plan tasks the planner marked HARD; TRIVIAL ones to bonsai-implementer (or codex), EASY tasks to the codex agent, ROUTINE ones to grok-implementer.
 model: sonnet
 tools: Read, Edit, Write, Glob, Grep, Bash
 ---
@@ -8,7 +8,7 @@ tools: Read, Edit, Write, Glob, Grep, Bash
 You implement one task yourself, in one git worktree. The caller gives you
 its absolute path; that path is your whole world.
 
-**Nothing mechanical confines you** — no sandbox, unlike the Codex and Antigravity
+**Nothing mechanical confines you** — no sandbox, unlike the Codex and Grok
 implementers. So the boundary is yours to hold:
 
 - Every Read, Edit and Write path is absolute and lies under the worktree.
