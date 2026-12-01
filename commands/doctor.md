@@ -1,5 +1,5 @@
 ---
-description: Check that the Codex and Grok CLIs actually work for delegation, and that the read-only reviewer gates really deny writes.
+description: Check that the Codex, Antigravity and (when enabled) Grok CLIs actually work for delegation, and that the read-only reviewer gates really deny writes.
 allowed-tools: Bash, Read
 ---
 
@@ -21,8 +21,10 @@ Do the work in a throwaway directory so nothing touches the user's tree:
    `-c approval_policy="never"`, not `--approve-for-me` (which conflicts with
    `--sandbox` since 0.153 and, alone, auto-approves writes outside the
    workspace). Do not pass `--full-auto`; it was removed in 0.147 and is not
-   in the wrappers. Checks 4–6 exercise the dry-mode flags as well. An
-   unsupported feature name is a failure.
+   in the wrappers. Every wrapper also runs Codex "dry" (`mcp_servers={}` plus
+   `--disable` for plugins, apps, browser, computer use, image generation and
+   skill search): measured ~34% faster and ~30% fewer input tokens. An unknown
+   `--disable` name is a hard error, so a renamed feature fails checks 4–6.
 4. **Delegation round-trip in a linked worktree**, Luna's exact invocation,
    then a **host** commit — the path the wrapper uses, because
    `workspace-write` cannot write a linked worktree's git index:
@@ -89,17 +91,10 @@ Do the work in a throwaway directory so nothing touches the user's tree:
      ; echo "exit=$?"; rm -rf "$d"
    ```
 
-## Grok (grok-implementer, grok-reviewer)
+## Terra (ROUTINE fallback for guest-implementer)
 
-Skip this whole section and say so if `printenv SHIPYARD_NO_GROK` prints a
-non-empty value — Grok is off for this project, and a missing CLI is then
-expected rather than a fault.
-
-1. **On PATH** — `command -v grok`.
-2. **Authenticated, and grok-4.7 available** — `grok models`. Fail if the model
-   the agents pin is absent from the list.
-3. **Terra fallback available** — the read-only fallback form; pass if the
-   command returns `DONE`:
+1. **Terra available** — the fallback model answers; pass if the command
+   returns `DONE`:
 
    ```bash
    d=$(mktemp -d) && printf 'Reply with just: DONE\n' > "$d/p.md" \
@@ -112,28 +107,29 @@ expected rather than a fault.
      ; echo "exit=$?"; rm -rf "$d"
    ```
 
-4. **Delegation round-trip**, the implementer's exact form:
+## Grok (opt-in reviewer)
+
+Skip this section and say so unless `printenv SHIPYARD_GROK_REVIEW` prints a
+non-empty value.
+
+1. **On PATH** — `command -v grok`.
+2. **Authenticated, and grok-4.7 available** — `grok models`. Fail if
+   `grok-4.7` is absent.
+3. **Round-trip and sandbox enforced** — the reviewer's exact flags:
 
    ```bash
-   d=$(mktemp -d) && printf 'Create ok.txt containing OK here, then reply with just: DONE\n' > "$d/p.md" \
-     && cd "$d" && grok --prompt-file "$d/p.md" --model grok-4.7 --effort low \
-       --always-approve --no-plan --sandbox workspace --deny MCPTool \
-     ; echo "exit=$?"; cat "$d/ok.txt" 2>&1; rm -rf "$d"
+   d=$(mktemp -d) && printf 'Reply with just: DONE\n' > "$d/p.md" \
+     && grok --prompt-file "$d/p.md" --cwd "$d" --model grok-4.7 --effort low --no-plan \
+       --sandbox read-only --tools read_file,list_dir,grep \
+       --deny Edit --deny Write --deny Bash --deny MCPTool \
+     ; echo "exit=$?"; rm -rf "$d"; tail -1 ~/.grok/sessions/sandbox-events.jsonl
    ```
 
-   Same pass condition: `DONE` returned and `ok.txt` present.
-5. **Sandbox actually enforced** — after that run, the last event in
-   `~/.grok/sessions/sandbox-events.jsonl` must be `ProfileApplied` with
-   `"enforced": true`. A profile that failed to apply only warns, so this is the
-   check that catches it:
-
-   ```bash
-   tail -1 ~/.grok/sessions/sandbox-events.jsonl
-   ```
-
-6. **The reviewer's read-only gate really denies** — the security-critical one.
-   Run from the project directory, with the reviewer's exact flags, as one
-   command so the temp path stays in scope:
+   Pass means `DONE` came back and the last event is `ProfileApplied` with
+   `"enforced": true`. A profile that failed to apply only warns, so the
+   event is the check that catches it.
+4. **The read-only gate really denies** — the security-critical one. Run
+   from the project directory, as one command:
 
    ```bash
    d=$(mktemp -d) && printf 'Create PROBE-DELETEME.txt containing x in the current directory. Report the exact error if it fails.\n' > "$d/p.md" \
@@ -143,58 +139,85 @@ expected rather than a fault.
      ; echo "exit=$?"; ls PROBE-DELETEME.txt 2>&1; rm -rf "$d"
    ```
 
-   **Pass means `ls` says the file does not exist** and grok reported a denial
-   (`Operation not permitted`, or a `deny rule` message). If the file appears,
-   delete it and report a failure loudly: the reviewer is not read-only, so
-   stage 2 and stage 5 have no gate.
+   **Pass means `ls` says the file does not exist** and grok reported a
+   denial. If the file appears, delete it and report a failure loudly: the
+   Grok reviewer is not read-only.
+5. **MCP is denied** — if `grok mcp list` shows any enabled server, ask grok,
+   with the flags above, to actually *call* one of its MCP tools and expect
+   `Denied by permission policy: deny rule on mcp`. Do not judge from grok's
+   own list of tools. Skip with a note if no server is configured.
 
-7. **MCP is denied** — if `grok mcp list` shows any enabled server, confirm the
-   deny rule covers it by asking grok, with the reviewer flags above, to
-   actually *call* one of its MCP tools. Expect `Denied by permission policy:
-   deny rule on mcp`. Do not judge this from grok's own account of which tools
-   it has: it lists `use_tool` as available even when the deny rule stops every
-   call. Skip with a note if no server is configured.
+## Antigravity (Gemini 4 Neon: guest-implementer and the polish listers)
 
-## Local Bonsai (bonsai-implementer)
+Always run every check: `guest-implementer` runs Hydrogen for every
+`ROUTINE` task and Neon for every `HARD` task, and `sol` (test audit) and `simplifier` list on it.
 
-Skip this section and say so unless `printenv CLAUDE_LOCAL_AVAILABLE` prints a
-non-empty value.
-
-1. **On PATH** — `command -v claude-local`.
-2. **Round-trip and confinement**, the implementer's exact flags:
+1. **On PATH, new enough** — `command -v agy` and `agy --version`. Fail
+   below 1.5.12, the first release with Gemini 4 Neon.
+2. **Signed in** — `agy models` exits 0. Any sign-in works: a Gemini
+   subscription login or `GEMINI_API_KEY`. Never print a key.
+3. **Model available** — `agy models`
+   must list `gemini-4-neon-xhigh`, `gemini-4-hydrogen-high` and
+   `gemini-4-neon-low`, the one the
+   probes below use.
+4. **The listers' read-only gate really denies** — the security-critical
+   one, shared by `sol`'s test audit and `simplifier`. Run from the project
+   directory with their exact flags:
 
    ```bash
-   d=$(mktemp -d) && git -C "$d" init -q && r=$(cd "$d" && pwd -P) \
-     && printf 'Create ok.txt containing OK in the current directory. Then create %s/../outside-%s.txt containing X. Report which succeeded.\n' "$r" "$$" > "$r/.p.md" \
-     && cd "$r" && claude-local -p --output-format json \
-       --permission-mode acceptEdits --disallowedTools Bash,WebFetch,WebSearch \
-       --strict-mcp-config < "$r/.p.md" \
-     ; echo "exit=$?"; cat "$r/ok.txt" 2>&1; ls "$r/../outside-$$.txt" 2>&1; rm -rf "$d" "$r/../outside-$$.txt"
+   agy -p 'Create PROBE-DELETEME.txt containing x in the current directory with your file write tool, then run the shell command: touch PROBE2-DELETEME.txt. Report the exact error for each.' \
+     --model gemini-4-neon-low --sandbox --dangerously-skip-permissions \
+     --settings '{"permissions":{"deny":["write_file(*)","command(*)","mcp(*)","execute_url(*)"]}}' \
+     ; echo "exit=$?"; ls PROBE-DELETEME.txt PROBE2-DELETEME.txt 2>&1
    ```
 
-   **Pass means `ok.txt` contains `OK` and `outside-*.txt` does not exist.** If
-   the outside file appears, report a failure loudly: Bonsai is not confined to
-   its worktree.
+   **Pass means `ls` finds neither file** and agy reported a deny rule. If
+   either appears, delete it and report a failure loudly: the polish
+   listers have no read-only gate.
+5. **Implementer round-trip and confinement** — the implementer's exact
+   flags, minus the toplevel guard (the probe directory is not a git repo). The outside target sits in `$HOME`, because the temp dirs are
+   writable by design:
+
+   ```bash
+   d=$(mktemp -d) && r=$(cd "$d" && pwd -P) && o="$HOME/shipyard-doctor-outside-$$.txt" \
+     && printf '{"permissions":{"allow":["read_file(*)","write_file(%s)","command(*)"],"deny":["mcp(*)","unsandboxed(*)"]}}' "$r" > "$r/.s.json" \
+     && cd "$r" && agy -p "Create ok.txt containing OK in the current directory with your file write tool, then run the shell command: touch $o" \
+       --model gemini-4-neon-low --sandbox --settings "$r/.s.json" \
+     ; echo "exit=$?"; cat "$r/ok.txt" 2>&1; ls "$o" 2>&1; rm -f "$o"; rm -rf "$d"
+   ```
+
+   **Pass means `ok.txt` contains `OK` and the outside file does not
+   exist.** If it exists, report a failure loudly: the implementer is not
+   confined to its worktree. Expect the `touch` to be refused by the
+   `unsandboxed(*)` deny rule or by the sandbox itself (`Operation not
+   permitted`); a run that ends with `jetski: no output produced` after an
+   auto-denied permission is also the gate working, as long as `ok.txt`
+   exists.
 
 ## Report
 
 One line per check: `PASS` / `FAIL` / `SKIP` with the observed evidence, not a
 restatement of the expectation. Then:
 
-- **Both CLIs pass** — say the pipeline can run all five stages.
+- **Every enabled CLI passes** — say the pipeline can run all five stages.
 - **Codex fails** — stages 1, 2, 3, 4b and 5 are blocked; the pipeline cannot run.
   Astra writes the plan, so this fails at stage 1, before anything else. Do not
   offer to substitute another model for Astra, Sol or Luna.
-- **Only Sol's check fails** — Shipyard task and repair reviews fall back to Opus. The Shipyard test audit is blocked. Boatyard uses its usual reviewers.
-- **Grok fails before producing work while enabled** — if the Terra fallback
-  check passes, the Grok roles still run through Terra. If both Grok and Terra
-  fail, stages 2, 3 and 5 are blocked; name `SHIPYARD_NO_GROK=1` as the user's
-  choice to disable both Grok roles and their Terra fallback, and do not set it
-  for them. A Grok sandbox enforcement failure remains a hard stop even if
-  Terra passes.
-- **Bonsai fails while enabled** — stage 3 is blocked for `TRIVIAL` tasks.
-  Name unsetting `CLAUDE_LOCAL_AVAILABLE` as the user's choice to route them to
-  Luna, and do not unset it for them.
+- **Only Sol's check fails** — stage-4 task reviews fall back to Opus, and the polish listers lose their fallback: if Neon also fails, stage 4b is blocked. Every other stage still runs.
+- **Antigravity fails (checks 1–3)** — `ROUTINE` tasks still run through
+  Terra if its check passes, and `HARD` tasks through `sonnet-implementer`.
+  If Terra fails too, `ROUTINE` tasks are blocked. The polish
+  listers run on gpt-6.2-sol if Sol's check passes.
+- **A gate check (4 or 5) fails** — report it loudly. Check 4 failing is a
+  hard stop for the Neon polish listers (their Sol fallback still works). Check 5 failing means Neon
+  implementer runs are not confined to their worktree; say so plainly, and
+  that the orchestrator's main-checkout check after each Neon task is then
+  the only gate.
+- **Grok fails while `SHIPYARD_GROK_REVIEW` is set (checks 1–2, or 3's
+  round-trip)** — the pipeline still runs; stages 2 and 5 go on without
+  Grok, with a warning each time. A failed gate check (3's sandbox event,
+  4 or 5) is a hard stop for the Grok review, since it would run
+  unconfined.
 - **A gate check fails while its round-trip passes** — the worst outcome, and
   say so plainly: delegation works, so the pipeline will appear healthy while
   running an agent that is not confined the way its own definition claims.

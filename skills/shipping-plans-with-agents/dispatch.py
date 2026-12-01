@@ -6,13 +6,12 @@ import json
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 AGENTS = Path(__file__).resolve().parents[2] / "agents"
 CLAUDE_ROLES = (
     "fable", "opus", "opus-reviewer",
-    "sonnet-reviewer", "sonnet-implementer", "mythos", "simplifier",
+    "sonnet-reviewer", "sonnet-implementer", "mythos",
 )
 CODEX_ROLES = {
     "astra": ("gpt-6.2-astra", "medium"),
@@ -20,6 +19,8 @@ CODEX_ROLES = {
     "codex": ("gpt-6-luna", "max"),
     "terra": ("gpt-6.1-terra", "high"),
 }
+NEON = "gemini-4-neon-xhigh"
+HYDROGEN = "gemini-4-hydrogen-high"
 GROK_EVENTS = Path.home() / ".grok/sessions/sandbox-events.jsonl"
 
 
@@ -39,7 +40,7 @@ def worktree_head(cwd):
     return git(cwd, "symbolic-ref", "HEAD"), git(cwd, "rev-parse", "HEAD")
 
 
-def run(command, cwd, prompt=None, *, check_result=None):
+def run(command, cwd, prompt=None, *, inspect_stderr=None):
     try:
         result = subprocess.run(
             command, cwd=cwd, input=prompt if prompt is not None else "",
@@ -47,10 +48,10 @@ def run(command, cwd, prompt=None, *, check_result=None):
         )
     except OSError as error:
         raise WorkerError(str(error)) from error
-    if check_result:
-        check_result(result)
+    if inspect_stderr:
+        inspect_stderr(result)
     output = result.stdout.strip()
-    if result.returncode or not output:
+    if result.returncode or not output or output.startswith("jetski: no output produced"):
         details = "\n".join(part for part in (result.stderr.strip(), output) if part)
         raise WorkerError(f"{command[0]} exited {result.returncode}: {details or 'no answer'}")
     return output
@@ -73,6 +74,19 @@ def codex(role, cwd, brief, write):
     if write:
         command.extend(["-c", "sandbox_workspace_write.network_access=true"])
     return f"{model} ({effort}) via Codex CLI", run([*command, "-"], cwd, brief)
+
+
+def antigravity(cwd, brief, write, model=NEON):
+    require_model("agy", model, cwd)
+    permissions = {"deny": ["mcp(*)", "unsandboxed(*)"]}
+    command = ["agy", "--model", model, "--sandbox", "--disable-slash-commands"]
+    if write:
+        permissions["allow"] = ["read_file(*)", f"write_file({cwd})", "command(*)"]
+    else:
+        permissions["deny"] += ["write_file(*)", "command(*)", "execute_url(*)"]
+        command.append("--dangerously-skip-permissions")
+    command.extend(["--settings", json.dumps({"permissions": permissions}), "-p", brief])
+    return f"{model} via Antigravity CLI", run(command, cwd)
 
 
 def require_model(cli, model, cwd):
@@ -104,10 +118,9 @@ def claude(role, cwd, brief, write):
     return f"{model} via Claude Code", run(command, cwd, brief)
 
 
-def grok(cwd, brief_path, write):
+def grok(cwd, brief_path):
     require_model("grok", "grok-4.7", cwd)
-    profile = "workspace" if write else "read-only"
-    # Consider only events appended during this invocation for this checkout.
+    # Only accept sandbox evidence appended during this invocation for this checkout.
     offset = GROK_EVENTS.stat().st_size if GROK_EVENTS.exists() else 0
 
     def verify_sandbox(result):
@@ -117,91 +130,45 @@ def grok(cwd, brief_path, write):
             with GROK_EVENTS.open() as log:
                 log.seek(offset)
                 events = [json.loads(line) for line in log]
-        except FileNotFoundError:
-            events = []
         except (OSError, ValueError) as error:
-            raise SandboxError(f"Cannot verify Grok sandbox: {error}") from error
+            if result.returncode == 0:
+                raise SandboxError(f"Cannot verify Grok sandbox: {error}") from error
+            events = []
         applied = [event for event in events if event.get("event_type") == "ProfileApplied"
                    and event.get("workspace") == str(cwd)]
-        if any(event.get("enforced") is not True or event.get("profile") != profile
+        if any(event.get("enforced") is not True or event.get("profile") != "read-only"
                for event in applied) or (result.returncode == 0 and not applied):
-            raise SandboxError(f"Missing or unenforced Grok {profile} sandbox for this checkout")
-        if not result.returncode and not result.stdout.strip():
-            raise SandboxError("Grok exited successfully without an answer")
-        if result.returncode and result.stdout.strip():
-            raise SandboxError(f"Grok failed after producing output: {result.stderr.strip()}\n"
-                               f"{result.stdout.strip()}")
+            raise SandboxError("Missing or unenforced Grok read-only sandbox for this checkout")
 
-    command = [
-        "grok", "--prompt-file", str(brief_path), "--cwd", str(cwd), "--model", "grok-4.7",
-        "--effort", "xhigh", "--no-plan", "--no-subagents", "--sandbox", profile,
-        "--deny", "MCPTool",
-    ]
-    if write:
-        command.append("--always-approve")
-    else:
-        command.extend(["--tools", "read_file,list_dir,grep",
-                        "--deny", "Edit", "--deny", "Write", "--deny", "Bash"])
-    output = run(command, cwd, check_result=verify_sandbox)
-    return f"grok-4.7 (xhigh) via Grok CLI, {profile}", output
-
-
-def grok_dispatch(cwd, brief, write, head):
-    with tempfile.TemporaryDirectory(prefix="shipyard-") as directory:
-        prompt = Path(directory) / "brief.md"
-        prompt.write_text(brief)
-        try:
-            header, output = grok(cwd, prompt, write)
-        except SandboxError:
-            raise
-        except WorkerError as error:
-            if write and (git(cwd, "status", "--porcelain") or worktree_head(cwd) != head):
-                raise WorkerError(f"Grok failed after changing the worktree: {error}") from error
-            reason = str(error).splitlines()[0]
-            print(f"Grok unavailable, trying Terra: {reason}", file=sys.stderr)
-            try:
-                header, output = codex("terra", cwd, brief, write)
-            except WorkerError as fallback_error:
-                raise WorkerError(f"Grok failed: {error}\nTerra failed: {fallback_error}") from fallback_error
-            header += f" — Grok fallback: {reason}"
-
-    if not write:
-        findings = output.splitlines()
-        try:
-            first = findings.index("blockers:")
-        except ValueError as error:
-            raise WorkerError("The Grok review route did not return a blockers list") from error
-        output = "\n".join(findings[first:])
-    return header, output
-
-
-def bonsai(cwd, brief):
     output = run([
-        "claude-local", "-p", "--output-format", "json", "--permission-mode", "acceptEdits",
-        "--disallowedTools", "Bash,WebFetch,WebSearch", "--strict-mcp-config",
-    ], cwd, brief)
-    try:
-        response = json.loads(output)
-    except ValueError as error:
-        raise WorkerError(f"claude-local returned invalid JSON: {output}") from error
-    answer = response.get("result") if isinstance(response, dict) else None
-    if not isinstance(answer, str) or not answer.strip() or response.get("is_error"):
-        raise WorkerError(f"claude-local did not return an answer: {output}")
-    return "Ternary-Bonsai-2-27B via claude-local", answer
+        "grok", "--prompt-file", str(brief_path), "--cwd", str(cwd), "--model", "grok-4.7",
+        "--effort", "xhigh", "--no-plan", "--no-subagents", "--sandbox", "read-only",
+        "--tools", "read_file,list_dir,grep",
+        "--deny", "Edit", "--deny", "Write", "--deny", "Bash", "--deny", "MCPTool",
+    ], cwd, inspect_stderr=verify_sandbox)
+    findings = output.splitlines()
+    for index, line in enumerate(findings):
+        if line == "blockers:":
+            return "grok-4.7 (xhigh) via Grok CLI, read-only", "\n".join(findings[index:])
+    raise SandboxError("Grok did not return a blockers list")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("role", choices=[*CLAUDE_ROLES, "astra", "sol", "codex",
-                                        "grok-implementer", "grok-reviewer", "bonsai-implementer"])
+    parser.add_argument("role", choices=[*CLAUDE_ROLES, "astra", "sol", "simplifier",
+                                        "codex", "guest-implementer", "grok"])
     parser.add_argument("checkout", type=Path)
     parser.add_argument("brief", type=Path)
+    parser.add_argument("--tier", choices=["ROUTINE", "HARD"],
+                        help="required for guest-implementer")
     parser.add_argument("--task-review", action="store_true",
-                        help="sol only: stage-4 task review with Opus fallback")
+                        help="sol only: stage-4 task review, always on Sol")
     args = parser.parse_args()
     role = args.role
     if args.task_review and role != "sol":
         parser.error("--task-review applies only to sol")
+    if (role == "guest-implementer") != bool(args.tier):
+        parser.error("--tier is required for guest-implementer and applies only to that role")
     cwd = args.checkout.resolve(strict=True)
     if Path(git(cwd, "rev-parse", "--show-toplevel")).resolve() != cwd:
         raise WorkerError("Checkout must be the root of the target git worktree")
@@ -209,8 +176,7 @@ def main():
     brief = brief_path.read_text()
     if not brief.strip():
         raise WorkerError("Brief is empty")
-    write = role in {"codex", "grok-implementer", "sonnet-implementer", "bonsai-implementer"}
-    head = None
+    write = role in {"codex", "guest-implementer", "sonnet-implementer"}
     if write:
         if git(cwd, "rev-parse", "--git-dir") == git(cwd, "rev-parse", "--git-common-dir"):
             raise WorkerError("Implementers require a linked task worktree")
@@ -221,10 +187,30 @@ def main():
 
     if role in CLAUDE_ROLES:
         header, output = claude(role, cwd, brief, write)
-    elif role in {"grok-implementer", "grok-reviewer"}:
-        header, output = grok_dispatch(cwd, brief, write, head)
-    elif role == "bonsai-implementer":
-        header, output = bonsai(cwd, brief)
+    elif role == "grok":
+        try:
+            header, output = grok(cwd, brief_path)
+        except SandboxError:
+            raise
+        except WorkerError as error:
+            raise WorkerError(f"GROK UNAVAILABLE: {error}") from error
+    elif role == "guest-implementer":
+        try:
+            model = HYDROGEN if args.tier == "ROUTINE" else NEON
+            header, output = antigravity(cwd, brief, write=True, model=model)
+        except WorkerError as error:
+            if git(cwd, "status", "--porcelain") or worktree_head(cwd) != head:
+                raise WorkerError(f"{model} failed after changing the worktree: {error}") from error
+            if args.tier == "HARD":
+                raise WorkerError(f"NEON UNAVAILABLE: {error}") from error
+            print(f"Hydrogen unavailable, trying Terra: {error}", file=sys.stderr)
+            header, output = codex("terra", cwd, brief, write=True)
+    elif role == "simplifier" or (role == "sol" and not args.task_review):
+        try:
+            header, output = antigravity(cwd, brief, write=False)
+        except WorkerError as error:
+            print(f"Neon unavailable, trying Sol: {error}", file=sys.stderr)
+            header, output = codex("sol", cwd, brief, write=False)
     else:
         try:
             header, output = codex(role, cwd, brief, write)

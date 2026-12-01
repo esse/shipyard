@@ -1,51 +1,74 @@
-# Dispatch from a shell-capable host
+# Dispatch from Codex, Antigravity, or another shell-capable host
 
-Use this path when the lead session lacks the installed Shipyard Claude Code
-agents. Each command starts a fresh worker on the role's pinned model. Follow
-the cast, switches, and review gates in [Shipyard](SKILL.md) or
-[Boatyard](boatyard.md).
+Use the CLI path below when the lead session lacks the installed Shipyard
+Claude Code agents. The lead model is the one the user chose in the host.
+Each invocation starts a new worker on the role's provider and pinned model.
+Keep the stage order, cast, worktree checks, and review and test gates in
+`SKILL.md` and `boatyard.md`.
 
 ## Run a worker
 
+Use the absolute path to `dispatch.py` in this skill's directory:
+
 ```sh
-python3 /absolute/path/to/shipyard/skills/shipping-plans-with-agents/dispatch.py ROLE /absolute/checkout /absolute/brief.md
+python3 /path/to/shipyard/skills/shipping-plans-with-agents/dispatch.py ROLE /absolute/checkout /absolute/brief.md
 ```
 
-Use the agent name for `ROLE`. Add `--task-review` when dispatching `sol` for
-stage 4 or a repair review. With no flag, `sol` takes a test-audit brief. Give
-`simplifier` the relevant job name in its brief. Use the working checkout
-for planning, branch review, and polish lists. Use the linked task worktree
-for implementation and task review.
+`ROLE` is the agent name in the cast. Add `--tier ROUTINE` or `--tier HARD`
+for `guest-implementer`, and `--task-review` for `sol`'s task-review job,
+which runs on gpt-6.2-sol; `sol`'s test audit and `simplifier` run on Neon
+with a Sol fallback. The checkout argument is the working checkout for
+planning, branch review, and polish lists, and the task worktree for
+implementation and task review. The lead needs permission to run the CLI and
+its provider subprocesses, reach their services, and manage the worktrees
+and git metadata. Use the host's normal approval flow if those operations
+require approval.
 
-Write a separate temporary brief for each launch. For `astra`, `sol`, and
-`grok-reviewer`, use the corresponding inner prompt and job instructions in
-`agents/*.md`. The launcher supplies the command and loads the role
-instructions for native Claude models. Include exact diffs, test output or
-git history where needed by workers with read tools only. In particular,
-give `simplifier` the changed-file diff and the rubric path for test audits.
+Write each brief to a separate temporary file with a file tool. Give the
+worker absolute paths, the stage or job, the constraints and the definition
+of done. For `astra`, `sol`, `simplifier`, and `grok`, use the inner prompt and job
+instructions in the corresponding `agents/*.md` from the same Shipyard
+checkout. The launcher supplies the commands and, for Claude workers, the
+role instructions. The implementation brief must name the tests to run and
+say that the caller commits. Claude, Grok, and the Neon polish listers have
+no shell on read-only jobs. Include the exact diff, git history excerpts, or
+test output they need. In particular, supply the changed-file diff to
+`sol` (test audit) and `simplifier` in their briefs and point the worker at
+that diff.
 
-Launch independent workers concurrently and collect each result before
-advancing its gate. Remove temporary briefs and logs after collecting
-results. Check that each review follows its required output format.
+Launch independent calls together using the host's concurrent tools or
+separate background jobs with individual logs and exit codes. Wait for each
+process and collect its result before advancing its gate. Remove the
+temporary briefs and logs after collecting the results. Every review and
+delta is a new invocation with the inputs required by the stage. Check the
+expected output format before treating a review as complete.
 
-## Handle the result
+## Collect the result
 
 - The launcher prints the model and answer on stdout. Nonzero exits leave
-  the gate pending. For `SOL UNAVAILABLE:` on a task review, warn and send
-  the same brief to `opus-reviewer`. For an explicit Mythos model
-  unavailable error, follow the warning and retry rule in the skill.
-- Both Grok roles use Terra if Grok is unavailable or fails before
-  producing an answer. Failed sandbox enforcement stops the dispatch.
-  A failed Grok implementation with changes in the worktree or a moved
-  HEAD also stops for inspection. Terra uses the same prompt and access
-  level as the Grok role.
-- Start workers in clean linked worktrees. Implementers leave their
-  edits unstaged. The lead inspects the task diff and status, checks that
-  the main checkout has no unexpected changes, then runs the required
-  tests and commits from the task worktree. Portable Sonnet and Bonsai
-  only have file tools, so the lead runs their checks. Carry any declined
-  polish items into the commit body. Report the exact commit for review.
+  all gates pending. A `GROK UNAVAILABLE:` error follows the existing
+  opt-in warning path. On `SOL UNAVAILABLE:` from `sol --task-review`, warn and send the same
+  review to `opus-reviewer`. A missing read-only gate or malformed review stops
+  the gate. For Mythos, only an explicit model-unavailable error follows
+  the opt-in warning path.
+- ROUTINE work runs on Hydrogen and HARD on Neon. The dispatcher tries Terra for ROUTINE work if Hydrogen fails while its
+  worktree is still clean and at the original HEAD. For HARD work in the
+  same situation, `NEON UNAVAILABLE:` tells the lead to launch
+  `sonnet-implementer` in that worktree. A failed run with changes is left
+  for inspection. Never retry by discarding edits or broadening permissions.
+- The lead checks the worktree's diff, status, and required checks before
+  committing. All portable implementers leave edits unstaged. For the
+  Sonnet fallback the lead runs the required checks because the worker has
+  only file tools. Use the worktree path for tests and git commands. Confirm
+  the main checkout has no unexpected changes, especially after Gemini, before
+  committing. Require successful checks and a nonempty diff, except when a
+  polish pass explicitly declined every item. Report the branch and commit
+  SHA, then send the exact commit for task review.
 
-See [Shipyard doctor](../../commands/doctor.md) for provider probes. To
-exercise portable dispatch without provider credentials, run
-`python3 -m unittest discover -s tests` from the Shipyard checkout.
+For environmental errors, use the provider probes in
+[`commands/doctor.md`](../../commands/doctor.md). That command exercises the
+original Claude plugin wrappers. To check the portable path too, use
+`dispatch.py` in a disposable git repo with a one-line brief and the roles
+needed for the run. Check the CLI's exit, returned model and answer. For
+read-only roles, ask the worker to attempt a sentinel write and verify that
+the sentinel is absent. For implementation use a disposable linked worktree.
