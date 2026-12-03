@@ -69,12 +69,12 @@ See [Antigravity IDE's skill locations](https://codelabs.developers.google.com/g
 
 Install for the provider the T3 thread runs on: the Claude Code plugin, or
 the Codex or Antigravity skill entry above. Keep `SHIPYARD_ROOT` pointing at
-a checkout, since seats T3 cannot confine still run through the portable
-dispatcher. Inside T3 Code the lead runs seats as child threads through
-`delegate_task` where it can pin the model and confinement. Today that is
-Luna: a Codex child in a T3 worktree, with no network, so the lead seeds it
-offline, runs the test gate and commits. The other seats keep their usual
-launcher. See [t3code.md](skills/shipping-plans-with-agents/t3code.md).
+a checkout for opt-in Grok, which still runs through its usual launcher.
+Inside T3 Code the lead runs every other seat as a child thread through
+`delegate_task`, each in its own T3 worktree, and does what the CLI wrappers
+did: seeding, fallbacks, the test gate and commits. Run the lead thread in
+Full access, since Antigravity children need it. Read-only seats are best
+effort there. See [t3code.md](skills/shipping-plans-with-agents/t3code.md).
 
 ### Other shell-capable harnesses
 
@@ -264,7 +264,7 @@ Any non-empty value turns it on. There is no fallback model: if Grok is unavaila
 Every flag in the CLI commands does a job. Don't trim them.
 
 - **Luna edits only the task worktree.** Its `--sandbox workspace-write` sandbox blocks writes to the linked worktree's git index. The native `codex` wrapper or portable lead commits the edits.
-- **Inside T3 Code, Luna runs as a child thread in a T3 worktree.** Its Codex sandbox makes that worktree and `/tmp` writable, keeps the main checkout read-only and has no network. The lead runs the tests and commits.
+- **Inside T3 Code, seats run as child threads in T3 worktrees.** Codex children are sandboxed to their worktree and `/tmp`, with no network. Claude and Gemini children have no sandbox, so read-only is best effort and the main-checkout check is the gate. The lead runs the tests and commits.
 - **Grok reviews under two gates.** `--sandbox read-only` is kernel-enforced but still lets grok write under `~/.grok` and the temp dirs, so `--deny Edit --deny Write --deny Bash --deny MCPTool` closes the rest; `--deny MCPTool` is the one that stops a write-capable MCP tool. The wrapper treats a sandbox profile that failed to apply as a hard error.
 - **Claude workers use different access rules by harness.** Native Claude Code subagents follow their role instructions. Portable reviewers have only read tools. Portable Sonnet can edit through Claude's restricted file tools, and the lead runs its tests and commits.
 - **The Antigravity roles use permission rules plus the terminal sandbox.** The Neon polish listers run with deny rules on `write_file(*)`, `command(*)`, `mcp(*)` and `execute_url(*)`. Those hold under `--dangerously-skip-permissions`, which is there only so headless runs don't stall. `guest-implementer` runs under `--sandbox`, which keeps shell commands in the worktree and temp dirs, with an allow rule for `write_file(<worktree>)` and a deny rule for `unsandboxed(*)`, and headless mode refuses anything not allowed, including Neon's requests to leave the sandbox. That is the design; in practice `/shipyard:doctor`'s implementer probe has seen Neon's shell commands write outside the worktree, so the session checks the main checkout after every Gemini task, as for Sonnet. Committing from a linked worktree writes the main checkout's `.git`, so the native wrapper or portable lead commits for Neon. Never give the implementer `--dangerously-skip-permissions`, because it approves file writes outside the workspace. agy has no `--cwd`, so the native wrapper checks its `cd` with `git rev-parse --show-toplevel`. The portable dispatcher starts agy directly in the validated target checkout. agy logs no sandbox event, so `/shipyard:doctor` probes both gates. A refused action ends a headless run with exit 0 and `jetski: no output produced`, which the wrappers treat as a failure.

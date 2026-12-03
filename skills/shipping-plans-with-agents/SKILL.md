@@ -10,8 +10,8 @@ Five stages, in order, with a polish stage (4b) between 4 and 5 and a final test
 ## Choose the dispatch path
 
 Inside T3 Code, whatever its provider, read [t3code.md](t3code.md) before
-triage: it decides, seat by seat, between T3 child threads and the portable
-launcher. Check for it first, since T3's Claude provider loads the plugin's
+triage: it runs the seats as T3 child threads and says which seats keep
+their usual launcher. Check for it first, since T3's Claude provider loads the plugin's
 skills but may not load its agents.
 
 In Claude Code with the Shipyard plugin installed, use its native agents
@@ -96,7 +96,7 @@ Cap at two rounds (one full, one delta). After round 2:
 
 **3. Implement — Luna, Hydrogen and Neon.** **Create each worktree yourself, before dispatching**, and pass its absolute path in the brief: `git worktree add <root>/<repo>-<task-slug> -b <branch>`. Then dispatch one agent per task, all in a single message so they run in parallel.
 
-Do **not** use `isolation: "worktree"` (the one exception is Luna inside T3 Code, see [t3code.md](t3code.md)). It picks its own path, and you need the path in advance for three things: a project's own convention for where worktrees live, seeding the tree so the agent can build (dependencies, build artifacts, submodule sources — a bare worktree usually cannot compile or run tests), and `guest-implementer`'s write allow rule, whose root *is* that path. Verify the tree compiles before you dispatch; an agent that cannot run the suite will report a gate it never ran. Route by the plan's tag: `EASY` → `codex`, `ROUTINE` and `HARD` → `guest-implementer`, with the tag stated in the brief; a HARD task that comes back `NEON UNAVAILABLE` goes to `sonnet-implementer` in the same worktree. Include residual stage-2 nits and risks in each brief as non-blocking notes. Each wrapper commits in its own worktree; the inner CLI does not. `sonnet-implementer` has no inner CLI and commits its own work.
+Do **not** use `isolation: "worktree"` (inside T3 Code, [t3code.md](t3code.md) replaces this rule). It picks its own path, and you need the path in advance for three things: a project's own convention for where worktrees live, seeding the tree so the agent can build (dependencies, build artifacts, submodule sources — a bare worktree usually cannot compile or run tests), and `guest-implementer`'s write allow rule, whose root *is* that path. Verify the tree compiles before you dispatch; an agent that cannot run the suite will report a gate it never ran. Route by the plan's tag: `EASY` → `codex`, `ROUTINE` and `HARD` → `guest-implementer`, with the tag stated in the brief; a HARD task that comes back `NEON UNAVAILABLE` goes to `sonnet-implementer` in the same worktree. Include residual stage-2 nits and risks in each brief as non-blocking notes. Each wrapper commits in its own worktree; the inner CLI does not. `sonnet-implementer` has no inner CLI and commits its own work.
 
 **4. Task review — Sol, Opus fallback.** As each task finishes, dispatch the task reviewer (`Agent(subagent_type: "sol")` with the task-review job, or `opus-reviewer` per the rule above) on that worktree's commit plus the plan step it implements, with the absolute worktree path and base revision. `FIX` (non-empty blockers) → back to the *same* implementer agent (`codex`, `guest-implementer`, or `sonnet-implementer` when it took a HARD fallback) in the *same* worktree, then re-review. `APPROVE` (empty blockers, nits allowed) → merge that worktree branch into the working branch (you resolve conflicts).
 
