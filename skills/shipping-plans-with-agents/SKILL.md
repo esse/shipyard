@@ -9,6 +9,11 @@ Five stages, in order, with a polish stage (4b) between 4 and 5 and a final test
 
 ## Choose the dispatch path
 
+Inside T3 Code, whatever its provider, read [t3code.md](t3code.md) before
+triage: it decides, seat by seat, between T3 child threads and the portable
+launcher. Check for it first, since T3's Claude provider loads the plugin's
+skills but may not load its agents.
+
 In Claude Code with the Shipyard plugin installed, use its native agents
 as described below. In Codex, Antigravity, and other shell-capable hosts,
 read [dispatch.md](dispatch.md) before triage and use its portable launcher

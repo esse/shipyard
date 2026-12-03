@@ -65,6 +65,15 @@ Use the Codex skill-entry example with
 Open the target workspace and ask Antigravity to use Shipyard with your spec.
 See [Antigravity IDE's skill locations](https://codelabs.developers.google.com/getting-started-agy-ide).
 
+### T3 Code
+
+Install for the provider the T3 thread runs on: the Claude Code plugin, or
+the Codex or Antigravity skill entry above. Keep `SHIPYARD_ROOT` pointing at
+a checkout, since seats T3 cannot confine still run through the portable
+dispatcher. Inside T3 Code the lead runs seats as child threads through
+`delegate_task` where it can pin the model and confinement, see
+[t3code.md](skills/shipping-plans-with-agents/t3code.md).
+
 ### Other shell-capable harnesses
 
 Point the lead at `/absolute/path/to/shipyard/skills/shipping-plans-with-agents/SKILL.md`.
