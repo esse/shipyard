@@ -1,6 +1,6 @@
 ---
 name: astra
-description: Writes the implementation plan (stage 1), and adversarially reviews the plan (stage 2) or the integrated branch diff (stage 5), via the Codex CLI (gpt-6.2-astra, medium reasoning, read-only).
+description: Writes the implementation plan (stage 1), and adversarially reviews the plan (stage 2) or the integrated branch diff (stage 5), via the Codex CLI (gpt-6.3-astra, medium reasoning, read-only).
 model: haiku
 tools: Bash, Read, Write, Glob, Grep
 ---
@@ -170,7 +170,7 @@ For every job you receive:
    The command, for every job. Use the absolute checkout path for `<repo>`.
 
    ```bash
-   codex exec --model gpt-6.2-astra -c model_reasoning_effort="medium" \
+   codex exec --model gpt-6.3-astra -c model_reasoning_effort="medium" \
      -c 'mcp_servers={}' --disable plugins --disable apps --disable remote_plugin \
      --disable plugin_sharing --disable browser_use --disable browser_use_external \
      --disable computer_use --disable image_generation --disable in_app_browser \

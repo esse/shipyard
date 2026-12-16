@@ -38,7 +38,7 @@ Every child gets `isolation: "worktree"`, `mode: "async"` and a new
 
 | Seat | `target` (provider, model, options) | `runtimeMode` | `role` |
 |---|---|---|---|
-| `astra` | `codex`, `gpt-6.2-astra`, `reasoningEffort: medium` | `auto` | `design` (plan) / `review` |
+| `astra` | `codex`, `gpt-6.3-astra`, `reasoningEffort: medium` | `auto` | `design` (plan) / `review` |
 | `sol`, task review | `codex`, `gpt-6.2-sol`, `reasoningEffort: high` | `auto` | `review` |
 | `sol` test audit, `simplifier` | `antigravity`, `gemini-4-neon`, `thought_level: xhigh` | `full-access` | `review` |
 | ↳ fallback | `codex`, `gpt-6.2-sol`, `reasoningEffort: high` | `auto` | `review` |

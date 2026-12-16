@@ -98,7 +98,7 @@ class DispatchTest(unittest.TestCase):
             self.dispatch("grok", self.repo)
         astra, fable, neon, grok, _ = self.calls()
         self.assertIn("read-only", astra[2])
-        self.assertIn("gpt-6.2-astra", astra[2])
+        self.assertIn("gpt-6.3-astra", astra[2])
         self.assertEqual(astra[3], self.brief.read_text())
         self.assertIn("Read,Glob,Grep", fable[2])
         self.assertIn("fable", fable[2])

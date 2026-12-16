@@ -35,7 +35,7 @@ When unsure, it is shipyard. An explicit "use shipyard" / "use boatyard" from th
 
 | Name | Agent | Model | Access |
 |---|---|---|---|
-| Astra | `astra` | gpt-6.2-astra, medium | read-only |
+| Astra | `astra` | gpt-6.3-astra, medium | read-only |
 | Sol | `sol` | task review: gpt-6.2-sol, high; test audit: gemini-4-neon-xhigh via Antigravity, Sol fallback | read-only |
 | Fable | `fable` | Claude Fable | read-only |
 | Luna | `codex` | gpt-6-luna, max | write |

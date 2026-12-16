@@ -126,7 +126,7 @@ If `~/.claude/agents/` already holds a file named after any agent in this plugin
 
 | Name | Agent | Model | Access | Used in |
 | --- | --- | --- | --- | --- |
-| Astra | `astra` | gpt-6.2-astra, medium reasoning | read-only | shipyard: plan, plan and branch review |
+| Astra | `astra` | gpt-6.3-astra, medium reasoning | read-only | shipyard: plan, plan and branch review |
 | Sol | `sol` | gpt-6.2-sol, high reasoning | read-only | shipyard: task review; both: test-audit fallback |
 | Fable | `fable` | Claude Fable | read-only | both: plan and branch review |
 | Opus | `opus` | Claude Opus | read-only | boatyard: plan, plan and branch review |
@@ -144,7 +144,7 @@ If `~/.claude/agents/` already holds a file named after any agent in this plugin
 
 Each agent definition pins its model. The Claude agents pin it in frontmatter, the CLI wrappers in a command-line argument. The wrappers themselves (`astra`, `sol`, `simplifier`, `codex`, `guest-implementer`, `grok`) run on Haiku: they only write a prompt file, launch the CLI and relay its answer, so they don't spend your session model's quota. **Your session model doesn't matter.** Start on Terra, Neon, or Opus and Astra still writes the Shipyard plan, because every stage is a dispatch to a pinned agent. Your session orchestrates. It dispatches, merges, resolves conflicts and talks to you.
 
-For the plugin, model IDs are in `agents/*.md`. Portable CLI model IDs are in `dispatch.py`, with Claude models read from the agent definitions. If your build doesn't recognise the `fable` or `sonnet` alias, use `claude-fable-5` or `claude-sonnet-5-5`. On the Codex side, `agents/astra.md` pins `gpt-6.2-astra` and `agents/sol.md` pins `gpt-6.2-sol`.
+For the plugin, model IDs are in `agents/*.md`. Portable CLI model IDs are in `dispatch.py`, with Claude models read from the agent definitions. If your build doesn't recognise the `fable` or `sonnet` alias, use `claude-fable-5` or `claude-sonnet-5-5`. On the Codex side, `agents/astra.md` pins `gpt-6.3-astra` and `agents/sol.md` pins `gpt-6.2-sol`.
 
 ## Triage
 
