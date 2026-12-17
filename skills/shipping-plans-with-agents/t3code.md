@@ -18,12 +18,10 @@ fallbacks, running tests and committing.
 Call `orchestrator_capabilities` once and read the `delegate_task` input
 schema. Take parameter names from them, not from memory. Then check:
 
-- **The parent thread runs in Full access.** Antigravity has no `auto` mode,
-  so a Gemini child below full access stops at its first shell command
-  waiting for an approval nobody gives, and T3 rejects a child mode broader
-  than the parent's. If the thread is not in Full access, ask the user to
-  switch it once; if they decline, the Gemini seats use their usual launcher
-  (below) and every other seat still runs as a T3 child.
+- **The parent thread runs in Auto or Full access.** T3 rejects a child mode
+  broader than the parent's, and every seat runs in `auto`. If the thread is
+  below Auto, ask the user to switch it once; if they decline, every seat uses
+  its usual launcher (below).
 - **Every seat's model is listed** for its provider. A missing model is that
   seat being unavailable: follow the seat's fallback, never another model.
 
@@ -32,7 +30,7 @@ through their usual launcher, then go on without waiting.
 
 ## Seats
 
-Always pass `runtimeMode` explicitly; never inherit the parent's Full access.
+Always pass `runtimeMode` explicitly; never inherit the parent's mode.
 Every child gets `isolation: "worktree"`, `mode: "async"` and a new
 `clientRequestId`, including every delta and retry.
 
@@ -40,12 +38,12 @@ Every child gets `isolation: "worktree"`, `mode: "async"` and a new
 |---|---|---|---|
 | `astra` | `codex`, `gpt-6.3-astra`, `reasoningEffort: medium` | `auto` | `design` (plan) / `review` |
 | `sol`, task review | `codex`, `gpt-6.2-sol`, `reasoningEffort: high` | `auto` | `review` |
-| `sol` test audit, `simplifier` | `antigravity`, `gemini-4-neon`, `thought_level: xhigh` | `full-access` | `review` |
+| `sol` test audit, `simplifier` | `antigravity`, `gemini-4-neon`, `thought_level: xhigh` | `auto` | `review` |
 | ↳ fallback | `codex`, `gpt-6.2-sol`, `reasoningEffort: high` | `auto` | `review` |
 | `codex` (Luna) | `codex`, `gpt-6-luna`, `reasoningEffort: max` | `auto` | `implementation` |
-| `guest-implementer` ROUTINE | `antigravity`, `gemini-4-hydrogen`, `thought_level: high` | `full-access` | `implementation` |
+| `guest-implementer` ROUTINE | `antigravity`, `gemini-4-hydrogen`, `thought_level: high` | `auto` | `implementation` |
 | ↳ fallback (Terra) | `codex`, `gpt-6.1-terra`, `reasoningEffort: high` | `auto` | `implementation` |
-| `guest-implementer` HARD | `antigravity`, `gemini-4-neon`, `thought_level: xhigh` | `full-access` | `implementation` |
+| `guest-implementer` HARD | `antigravity`, `gemini-4-neon`, `thought_level: xhigh` | `auto` | `implementation` |
 | ↳ fallback | the `sonnet-implementer` seat | | |
 | `sonnet-implementer` | `claudeAgent`, `claude-sonnet-5-5` | `auto` | `implementation` |
 | `sonnet-reviewer` | `claudeAgent`, `claude-sonnet-5-5` | `auto` | `review` |
@@ -56,8 +54,8 @@ Every child gets `isolation: "worktree"`, `mode: "async"` and a new
 
 Claude seats take the provider's default effort, as the native agents do.
 
-**The usual launcher** for a seat that cannot run as a T3 child (Grok, or the
-Gemini seats when the thread is not in Full access) is the plugin's native
+**The usual launcher** for a seat that cannot run as a T3 child (Grok, or every
+seat when the thread is below Auto) is the plugin's native
 agent when the T3 thread runs on Claude and the Shipyard agents are loaded
 (they show up as `subagent_type` values), else `dispatch.py` (see
 `dispatch.md`).

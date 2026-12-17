@@ -73,7 +73,7 @@ a checkout for opt-in Grok, which still runs through its usual launcher.
 Inside T3 Code the lead runs every other seat as a child thread through
 `delegate_task`, each in its own T3 worktree, and does what the CLI wrappers
 did: seeding, fallbacks, the test gate and commits. Run the lead thread in
-Full access, since Antigravity children need it. Read-only seats are best
+Auto or Full access, since every child runs in Auto. Read-only seats are best
 effort there. See [t3code.md](skills/shipping-plans-with-agents/t3code.md).
 
 ### Other shell-capable harnesses
