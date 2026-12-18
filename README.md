@@ -112,7 +112,7 @@ SHIPYARD_GROK_REVIEW=1 codex --model gpt-6.1-terra
 ## Requirements
 
 - **Codex CLI 0.147 or newer**, on `PATH` and logged in with `codex login`. Astra, Sol and Luna shell out to `codex exec`, and `guest-implementer` uses it for its Terra fallback. Astra writes the plan, so nothing runs without Codex. Luna runs with `--sandbox workspace-write -c approval_policy="never"`. Don't pass `--full-auto`, which 0.147 removed, or `--approve-for-me`, which conflicts with `--sandbox` since 0.153.
-- **Antigravity CLI 1.5.12 or newer** (`agy`), signed in with a Gemini subscription or with `GEMINI_API_KEY` exported in the environment the lead session starts from. `guest-implementer` runs Gemini 4 Hydrogen through it for `ROUTINE` tasks and Gemini 4 Neon for `HARD` tasks, see [Gemini 4 via Antigravity](#gemini-4-via-antigravity). Without it, `ROUTINE` tasks fall back to Terra and `HARD` tasks to Sonnet.
+- **Antigravity CLI 1.5.12 or newer** (`agy`), signed in with a Gemini subscription or with `GEMINI_API_KEY` exported in the environment the lead session starts from. `guest-implementer` runs Gemini Helium through it for `ROUTINE` tasks and Gemini 4 Neon for `HARD` tasks, see [Gemini 4 via Antigravity](#gemini-4-via-antigravity). Without it, `ROUTINE` tasks fall back to Terra and `HARD` tasks to Sonnet.
 - **Grok CLI**, only if you turn on the [Grok review](#grok-review): on `PATH`, signed in, with `grok-4.7` listed by `grok models`.
 - **Claude Code CLI**, on `PATH` and signed in, for the Claude seats in portable sessions.
 - **Python 3.9+**, for the portable dispatcher.
@@ -134,10 +134,10 @@ If `~/.claude/agents/` already holds a file named after any agent in this plugin
 | Simplifier | `simplifier` | gemini-4-neon-xhigh via `agy`; gpt-6.2-sol fallback | read-only | both: simplify |
 | Sonnet | `sonnet-reviewer` | Claude Sonnet | read-only | boatyard: task review |
 | Luna | `codex` | gpt-6-luna, max reasoning | write | both: `EASY` tasks, polish fixes, fallbacks |
-| Hydrogen | `guest-implementer` | gemini-4-hydrogen-high via `agy` | write | both: `ROUTINE` tasks |
+| Helium | `guest-implementer` | gemini-helium-high via `agy` | write | both: `ROUTINE` tasks |
 | Neon | `guest-implementer` | gemini-4-neon-xhigh via `agy` | write | shipyard: `HARD` tasks |
 | Neon | `sol` | gemini-4-neon-xhigh via `agy` | read-only | both: test audit |
-| Terra | Hydrogen fallback | gpt-6.1-terra, high reasoning | write | `ROUTINE` tasks when Hydrogen fails before producing work |
+| Terra | Helium fallback | gpt-6.1-terra, high reasoning | write | `ROUTINE` tasks when Helium fails before producing work |
 | Sonnet | `sonnet-implementer` | Claude Sonnet 5.5 | write | shipyard: `HARD` tasks when Neon fails before producing work |
 | Mythos | `mythos` | Claude Mythos 5.2, opt-in | read-only | both: security scan in branch review |
 | Grok | `grok` | grok-4.7, xhigh reasoning, opt-in | read-only | both: plan and branch review, with `SHIPYARD_GROK_REVIEW` |
@@ -165,7 +165,7 @@ The routing below follows a quick pass of the
 | Tag | Means | Implementer |
 | --- | --- | --- |
 | `EASY` | Fully prescribed, and copies a pattern already in the codebase | Luna |
-| `ROUTINE` | No open design decision, but the implementer works out how | Hydrogen, Terra as fallback |
+| `ROUTINE` | No open design decision, but the implementer works out how | Helium, Terra as fallback |
 | `HARD` | Leaves an API, data format, security, compatibility, concurrency or migration decision open | Neon, Sonnet as fallback; shipyard only |
 
 ## The pipeline
@@ -202,7 +202,7 @@ Boatyard runs the same stages and gates with a smaller crew. Every shipyard rule
 | --- | --- | --- |
 | 1. Plan | Astra | Opus |
 | 2. Plan review | Fable, fresh Astra, plus Grok if on | Fable, fresh Opus, plus Grok if on |
-| 3. Implement | Luna, Hydrogen or Neon by tag | Luna or Hydrogen by tag |
+| 3. Implement | Luna, Helium or Neon by tag | Luna or Helium by tag |
 | 4. Task review | Sol, Opus fallback | Sonnet |
 | 4b. Polish | Neon audits tests and lists simplifications, Opus judges | same |
 | 5. Branch review | Fable, Astra, plus Mythos and Grok if on | fresh Opus, Fable, plus Mythos and Grok if on |
@@ -222,7 +222,7 @@ portable dispatch.
 
 | Job | Gemini model | Fallback |
 | --- | --- | --- |
-| `ROUTINE` implementation in Shipyard and Boatyard | `gemini-4-hydrogen-high` | Terra high via Codex |
+| `ROUTINE` implementation in Shipyard and Boatyard | `gemini-helium-high` | Terra high via Codex |
 | `HARD` implementation in Shipyard | `gemini-4-neon-xhigh` | Claude Sonnet 5.5 |
 | Test audit and simplification in both workflows | `gemini-4-neon-xhigh`, read-only | Sol high via Codex |
 
@@ -237,7 +237,7 @@ Grok is an opt-in plan and branch reviewer through `SHIPYARD_GROK_REVIEW`.
 
 See the [November 2026 model role experiments](docs/model-role-experiments.md)
 for measured results, including the trial comparing Neon and Sonnet on
-`HARD` tasks. Hydrogen was added after those trials.
+`HARD` tasks. Helium was added after those trials.
 
 ## Security scan
 

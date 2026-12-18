@@ -20,7 +20,7 @@ from pathlib import Path
 role = Path(sys.argv[0]).name
 args = sys.argv[1:]
 if args == ["models"]:
-    print("gemini-4-neon-xhigh\\ngemini-4-hydrogen-high" if role == "agy" else "grok-4.7")
+    print("gemini-4-neon-xhigh\\ngemini-helium-high" if role == "agy" else "grok-4.7")
     sys.exit(0)
 with open(os.environ["SHIPYARD_TEST_CALLS"], "a") as log:
     json.dump([role, str(Path.cwd()), args, sys.stdin.read()], log)
@@ -143,9 +143,9 @@ class DispatchTest(unittest.TestCase):
             with self.assertRaisesRegex(self.worker_error, "NEON UNAVAILABLE"):
                 self.dispatch("guest-implementer", self.worktree, "--tier", "HARD")
         self.dispatch("sonnet-implementer", self.worktree)
-        hydrogen, terra, neon, sonnet = self.calls()
+        helium, terra, neon, sonnet = self.calls()
         self.assertTrue(all(call[1] == str(self.worktree) for call in self.calls()))
-        for call, model in ((hydrogen, "gemini-4-hydrogen-high"), (neon, "gemini-4-neon-xhigh")):
+        for call, model in ((helium, "gemini-helium-high"), (neon, "gemini-4-neon-xhigh")):
             self.assertNotIn("--dangerously-skip-permissions", call[2])
             self.assertIn(model, call[2])
         self.assertIn("workspace-write", terra[2])

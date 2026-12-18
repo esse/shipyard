@@ -20,7 +20,7 @@ CODEX_ROLES = {
     "terra": ("gpt-6.1-terra", "high"),
 }
 NEON = "gemini-4-neon-xhigh"
-HYDROGEN = "gemini-4-hydrogen-high"
+HELIUM = "gemini-helium-high"
 GROK_EVENTS = Path.home() / ".grok/sessions/sandbox-events.jsonl"
 
 
@@ -196,14 +196,14 @@ def main():
             raise WorkerError(f"GROK UNAVAILABLE: {error}") from error
     elif role == "guest-implementer":
         try:
-            model = HYDROGEN if args.tier == "ROUTINE" else NEON
+            model = HELIUM if args.tier == "ROUTINE" else NEON
             header, output = antigravity(cwd, brief, write=True, model=model)
         except WorkerError as error:
             if git(cwd, "status", "--porcelain") or worktree_head(cwd) != head:
                 raise WorkerError(f"{model} failed after changing the worktree: {error}") from error
             if args.tier == "HARD":
                 raise WorkerError(f"NEON UNAVAILABLE: {error}") from error
-            print(f"Hydrogen unavailable, trying Terra: {error}", file=sys.stderr)
+            print(f"Helium unavailable, trying Terra: {error}", file=sys.stderr)
             header, output = codex("terra", cwd, brief, write=True)
     elif role == "simplifier" or (role == "sol" and not args.task_review):
         try:

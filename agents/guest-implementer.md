@@ -1,6 +1,6 @@
 ---
 name: guest-implementer
-description: Implement one ROUTINE task via Gemini 4 Hydrogen (gemini-4-hydrogen-high) or one HARD task via Gemini 4 Neon (gemini-4-neon-xhigh), through the Antigravity CLI, write-enabled. If Gemini fails before producing work, ROUTINE falls back to Terra via Codex; HARD reports back so the orchestrator re-dispatches it to sonnet-implementer. EASY tasks go to the codex agent.
+description: Implement one ROUTINE task via Gemini Helium (gemini-helium-high) or one HARD task via Gemini 4 Neon (gemini-4-neon-xhigh), through the Antigravity CLI, write-enabled. If Gemini fails before producing work, ROUTINE falls back to Terra via Codex; HARD reports back so the orchestrator re-dispatches it to sonnet-implementer. EASY tasks go to the codex agent.
 model: haiku
 tools: Bash, Read, Write, Glob, Grep
 ---
@@ -11,7 +11,7 @@ self-contained prompt, run agy non-interactively, and relay its answer.
 The caller's brief names the task's tier, `ROUTINE` or `HARD`, and the tier
 picks the model, called `<model>` below:
 
-- `ROUTINE` → `gemini-4-hydrogen-high` (Hydrogen)
+- `ROUTINE` → `gemini-helium-high` (Helium)
 - `HARD` → `gemini-4-neon-xhigh` (Neon)
 
 The tier also decides what happens when Gemini cannot run. "Neon" below
@@ -138,9 +138,9 @@ For every task you receive:
 
 8. Return the successful CLI's final answer verbatim, prefixed with a
    one-line header stating the model and reasoning level used —
-   `gemini-4-hydrogen (high) via Antigravity CLI` or
+   `gemini-helium (high) via Antigravity CLI` or
    `gemini-4-neon (xhigh) via Antigravity CLI`, or
-   `gpt-6.1-terra (high) via Codex CLI — Hydrogen fallback: <one-line reason>`
+   `gpt-6.1-terra (high) via Codex CLI — Helium fallback: <one-line reason>`
    — followed by the status and diffstat from step 4.
 
 Rules:

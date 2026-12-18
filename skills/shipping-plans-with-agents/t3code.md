@@ -41,7 +41,7 @@ Every child gets `isolation: "worktree"`, `mode: "async"` and a new
 | `sol` test audit, `simplifier` | `antigravity`, `gemini-4-neon`, `thought_level: xhigh` | `auto` | `review` |
 | ↳ fallback | `codex`, `gpt-6.2-sol`, `reasoningEffort: high` | `auto` | `review` |
 | `codex` (Luna) | `codex`, `gpt-6-luna`, `reasoningEffort: max` | `auto` | `implementation` |
-| `guest-implementer` ROUTINE | `antigravity`, `gemini-4-hydrogen`, `thought_level: high` | `auto` | `implementation` |
+| `guest-implementer` ROUTINE | `antigravity`, `gemini-helium`, `thought_level: high` | `auto` | `implementation` |
 | ↳ fallback (Terra) | `codex`, `gpt-6.1-terra`, `reasoningEffort: high` | `auto` | `implementation` |
 | `guest-implementer` HARD | `antigravity`, `gemini-4-neon`, `thought_level: xhigh` | `auto` | `implementation` |
 | ↳ fallback | the `sonnet-implementer` seat | | |
