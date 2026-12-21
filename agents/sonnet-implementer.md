@@ -1,6 +1,6 @@
 ---
 name: sonnet-implementer
-description: Implement one hard or design-heavy task on Claude Sonnet 5.5, write-enabled, inside the worktree the caller created. Use for a HARD plan task only after guest-implementer (Neon) returned NEON UNAVAILABLE; EASY tasks go to the codex agent, ROUTINE and HARD ones to guest-implementer.
+description: Implement one hard or design-heavy task on Claude Sonnet 5.6, write-enabled, inside the worktree the caller created. Use for a HARD plan task only after guest-implementer (Neon) returned NEON UNAVAILABLE; EASY tasks go to the codex agent, ROUTINE and HARD ones to guest-implementer.
 model: sonnet
 tools: Read, Edit, Write, Glob, Grep, Bash
 ---

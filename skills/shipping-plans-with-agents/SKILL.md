@@ -44,7 +44,7 @@ When unsure, it is shipyard. An explicit "use shipyard" / "use boatyard" from th
 | Helium | `guest-implementer`, `ROUTINE` | gemini-helium-high, via Antigravity | write |
 | Neon | `guest-implementer`, `HARD` | gemini-4-neon-xhigh, via Antigravity | write |
 | Terra | `guest-implementer` fallback, ROUTINE only | gpt-6.1-terra, high | write |
-| Sonnet | `sonnet-implementer`, HARD fallback | Claude Sonnet 5.5 | write |
+| Sonnet | `sonnet-implementer`, HARD fallback | Claude Sonnet 5.6 | write |
 | Mythos | `mythos` | Claude Mythos 5.2 (opt-in) | read-only |
 | Grok | `grok` | grok-4.7, xhigh (opt-in) | read-only |
 

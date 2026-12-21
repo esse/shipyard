@@ -45,10 +45,10 @@ Every child gets `isolation: "worktree"`, `mode: "async"` and a new
 | ↳ fallback (Terra) | `codex`, `gpt-6.1-terra`, `reasoningEffort: high` | `auto` | `implementation` |
 | `guest-implementer` HARD | `antigravity`, `gemini-4-neon`, `thought_level: xhigh` | `auto` | `implementation` |
 | ↳ fallback | the `sonnet-implementer` seat | | |
-| `sonnet-implementer` | `claudeAgent`, `claude-sonnet-5-5` | `auto` | `implementation` |
-| `sonnet-reviewer` | `claudeAgent`, `claude-sonnet-5-5` | `auto` | `review` |
+| `sonnet-implementer` | `claudeAgent`, `claude-sonnet-5-6` | `auto` | `implementation` |
+| `sonnet-reviewer` | `claudeAgent`, `claude-sonnet-5-6` | `auto` | `review` |
 | `fable` | `claudeAgent`, `claude-fable-5-2` | `auto` | `review` |
-| `opus`, `opus-reviewer` | `claudeAgent`, `claude-opus-5-5` | `auto` | `design` (plan) / `review` |
+| `opus`, `opus-reviewer` | `claudeAgent`, `claude-opus-5-6` | `auto` | `design` (plan) / `review` |
 | `mythos` (opt-in) | `claudeAgent`, `claude-mythos-5-2` | `auto` | `review` |
 | `grok` (opt-in) | not a T3 child: T3's Grok provider does not offer `grok-4.7` | | |
 

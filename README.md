@@ -138,13 +138,13 @@ If `~/.claude/agents/` already holds a file named after any agent in this plugin
 | Neon | `guest-implementer` | gemini-4-neon-xhigh via `agy` | write | shipyard: `HARD` tasks |
 | Neon | `sol` | gemini-4-neon-xhigh via `agy` | read-only | both: test audit |
 | Terra | Helium fallback | gpt-6.1-terra, high reasoning | write | `ROUTINE` tasks when Helium fails before producing work |
-| Sonnet | `sonnet-implementer` | Claude Sonnet 5.5 | write | shipyard: `HARD` tasks when Neon fails before producing work |
+| Sonnet | `sonnet-implementer` | Claude Sonnet 5.6 | write | shipyard: `HARD` tasks when Neon fails before producing work |
 | Mythos | `mythos` | Claude Mythos 5.2, opt-in | read-only | both: security scan in branch review |
 | Grok | `grok` | grok-4.7, xhigh reasoning, opt-in | read-only | both: plan and branch review, with `SHIPYARD_GROK_REVIEW` |
 
 Each agent definition pins its model. The Claude agents pin it in frontmatter, the CLI wrappers in a command-line argument. The wrappers themselves (`astra`, `sol`, `simplifier`, `codex`, `guest-implementer`, `grok`) run on Haiku: they only write a prompt file, launch the CLI and relay its answer, so they don't spend your session model's quota. **Your session model doesn't matter.** Start on Terra, Neon, or Opus and Astra still writes the Shipyard plan, because every stage is a dispatch to a pinned agent. Your session orchestrates. It dispatches, merges, resolves conflicts and talks to you.
 
-For the plugin, model IDs are in `agents/*.md`. Portable CLI model IDs are in `dispatch.py`, with Claude models read from the agent definitions. If your build doesn't recognise the `fable` or `sonnet` alias, use `claude-fable-5` or `claude-sonnet-5-5`. On the Codex side, `agents/astra.md` pins `gpt-6.3-astra` and `agents/sol.md` pins `gpt-6.2-sol`.
+For the plugin, model IDs are in `agents/*.md`. Portable CLI model IDs are in `dispatch.py`, with Claude models read from the agent definitions. If your build doesn't recognise the `fable` or `sonnet` alias, use `claude-fable-5` or `claude-sonnet-5-6`. On the Codex side, `agents/astra.md` pins `gpt-6.3-astra` and `agents/sol.md` pins `gpt-6.2-sol`.
 
 ## Triage
 
@@ -223,7 +223,7 @@ portable dispatch.
 | Job | Gemini model | Fallback |
 | --- | --- | --- |
 | `ROUTINE` implementation in Shipyard and Boatyard | `gemini-helium-high` | Terra high via Codex |
-| `HARD` implementation in Shipyard | `gemini-4-neon-xhigh` | Claude Sonnet 5.5 |
+| `HARD` implementation in Shipyard | `gemini-4-neon-xhigh` | Claude Sonnet 5.6 |
 | Test audit and simplification in both workflows | `gemini-4-neon-xhigh`, read-only | Sol high via Codex |
 
 Use Antigravity CLI 1.5.12 or newer and sign in with a Gemini
